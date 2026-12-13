@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Last Outpost: Survival Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #0b0e14;
+            --panel: #151b26;
+            --panel-light: #1e2736;
+            --border: #2a364a;
+            --text: #e2e8f0;
+            --muted: #8b9bb4;
+            --accent: #3b82f6;
+            --star: #fbbf24;
+            --danger: #ef4444;
+            --success: #10b981;
+            --common: #94a3b8;
+            --rare: #38bdf8;
+            --epic: #a855f7;
+            --legendary: #f59e0b;
+            --mythic: #f43f5e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Resource Bar */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 10;
+        }
+
+        .res-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .res-pill {
+            background: var(--panel-light);
+            padding: 4px 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .star-btn {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #000;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Stats Strip */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: #10151f;
+            padding: 6px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stat-item span {
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* Main Arena */
+        #game-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            background: radial-gradient(circle at center, #162032 0%, #090c10 100%);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Tactical Overlay Controls on Canvas */
+        .tactical-bar {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .tac-btn {
+            background: rgba(21, 27, 38, 0.9);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 68px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .tac-btn:active {
+            transform: scale(0.95);
+        }
+
+        .tac-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .wave-badge {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--border);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* Tab Panels */
+        .panel-view {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            background: var(--bg);
+        }
+
+        .panel-view.active {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Cards & Grids */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .card h4 {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .card p {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.3;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        .btn:disabled {
+            background: #2a364a;
+            color: #64748b;
+        }
+
+        .btn-star {
+            background: linear-gradient(135deg, #f59e0b, #b45309);
+            color: #000;
+            font-weight: 700;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #000;
+            font-weight: 700;
+        }
+
+        /* Rarity Badges */
+        .r-common { color: var(--common); border-color: var(--common); }
+        .r-rare { color: var(--rare); border-color: var(--rare); }
+        .r-epic { color: var(--epic); border-color: var(--epic); }
+        .r-legendary { color: var(--legendary); border-color: var(--legendary); }
+        .r-mythic { color: var(--mythic); border-color: var(--mythic); }
+
+        .tag {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid currentColor;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            display: flex;
+            background: var(--panel);
+            border-top: 1px solid var(--border);
+            height: 58px;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            gap: 3px;
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+            background: rgba(59, 130, 246, 0.08);
+        }
+
+        .nav-icon {
+            font-size: 18px;
+        }
+
+        /* Modal Popup */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            width: 100%;
+            max-width: 340px;
+            text-align: center;
+        }
+
+        .modal-box h3 {
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .loot-item {
+            background: var(--panel-light);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .prob-bar {
+            font-size: 10px;
+            color: var(--muted);
+            background: #0f141d;
+            padding: 4px 6px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Resources -->
+    <div class="top-bar">
+        <div class="res-group">
+            <div class="res-pill">💰 <span id="ui-gold">500</span></div>
+            <div class="res-pill">🪙 <span id="ui-mcoin">0</span></div>
+            <div class="res-pill">🍖 <span id="ui-food">100</span></div>
+        </div>
+        <button class="star-btn" onclick="openStarShop()">⭐ <span id="ui-stars">50</span> +</button>
+    </div>
+
+    <!-- Player & Base Combat Stats -->
+    <div class="stats-bar">
+        <div class="stat-item">❤️ Baza: <span id="ui-hp">1000/1000</span></div>
+        <div class="stat-item">🛡️ Himoya: <span id="ui-def">10</span></div>
+        <div class="stat-item">⚔️ Zarar: <span id="ui-atk">25</span></div>
+        <div class="stat-item">🤖 NPC: <span id="ui-npc">1</span></div>
+    </div>
+
+    <!-- TAB 1: SURVIVAL ARENA -->
+    <div id="tab-arena" class="panel-view active" style="padding:0; display:flex; flex-direction:column;">
+        <div id="game-container">
+            <div class="wave-badge">TO‘LQIN <span id="ui-wave">1</span> | MAXLUQLAR LVL <span id="ui-enemy-lvl">1</span></div>
+            <canvas id="survivalCanvas"></canvas>
+
+            <!-- Tactical Controls -->
+            <div class="tactical-bar">
+                <button class="tac-btn" id="btn-freeze" onclick="useTactical('freeze')">
+                    <span>❄️ Muzlatish</span>
+                    <small id="cnt-freeze">x1</small>
+                </button>
+                <button class="tac-btn" id="btn-wall" onclick="useTactical('wall')">
+                    <span>🧱 Devor</span>
+                    <small id="cnt-wall">x1</small>
+                </button>
+                <button class="tac-btn" id="btn-nuke" onclick="useTactical('nuke')">
+                    <span>☢️ Yadro</span>
+                    <small id="cnt-nuke">x0</small>
+                </button>
+                <button class="tac-btn" onclick="healBaseWithFood()">
+                    <span>🍖 Ta'mir</span>
+                    <small>25 🍖</small>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: SUPPLY DROPS (10-TIER CRATES) -->
+    <div id="tab-crates" class="panel-view">
+        <div class="section-title">
+            <span>📦 Ta’minot Qutilari (10 Daraja)</span>
+            <span style="font-size:11px; color:var(--muted);">Qurol, Zirh, Chizma</span>
+        </div>
+        <div id="crates-list" class="grid-2"></div>
+    </div>
+
+    <!-- TAB 3: CRAFTING & BLUEPRINTS -->
+    <div id="tab-craft" class="panel-view">
+        <div class="section-title">
+            <span>🛠️ Texnika va Mudofaa Qurish</span>
+            <span style="font-size:11px; color:var(--muted);">Chizmalar asosida</span>
+        </div>
+        <div id="craft-list" class="grid-2"></div>
+    </div>
+
+    <!-- TAB 4: GEAR & INVENTORY -->
+    <div id="tab-gear" class="panel-view">
+        <div class="section-title">
+            <span>🎒 Jihozlar va Kuchaytirish</span>
+            <span style="font-size:11px; color:var(--muted);">Kiyim, Qurol, NPC</span>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+            <h4>🤖 Aqlli NPC Qo‘riqchilar (<span id="gear-npc-count">1</span>/6)</h4>
+            <p>Bazani avtomatik himoya qiladi va maxluqlarga o‘t ochadi. Oziq-ovqat bilan kuchaytiriladi.</p>
+            <button class="btn btn-success" onclick="hireNPC()">+ Yangi NPC Yollash (150 💰 + 30 🍖)</button>
+        </div>
+        <div id="gear-list" class="grid-2"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('arena', this)">
+            <span class="nav-icon">⚔️</span>
+            <span>Survival</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('crates', this)">
+            <span class="nav-icon">📦</span>
+            <span>Qutilar</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('craft', this)">
+            <span class="nav-icon">🚀</span>
+            <span>Yasash</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('gear', this)">
+            <span class="nav-icon">🛡️</span>
+            <span>Zirh/Qurol</span>
+        </div>
+    </div>
+
+    <!-- Modal for Loot / Stars / Game Over -->
+    <div id="modal" class="modal-backdrop">
+        <div class="modal-box" id="modal-content"></div>
+    </div>
+
+<script>
+    // Telegram WebApp Init
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+        tg.ready();
+        tg.expand();
+    }
+
+    // ==================== GAME STATE ====================
+    const state = {
+        gold: 600,
+        mcoin: 2,
+        food: 120,
+        stars: 50,
+        wave: 1,
+        killsInWave: 0,
+        killsNeeded: 8,
+        baseMaxHp: 1000,
+        baseHp: 1000,
+        baseDef: 10,
+        baseAtk: 25,
+        npcs: 1,
+        freezeTimer: 0,
+        wallHp: 0,
+        wallMaxHp: 600,
+        tacticals: {
+            freeze: 2,
+            wall: 1,
+            nuke: 0
+        },
+        blueprints: {
+            laser: 0,
+            tank: 0,
+            heli: 0,
+            nuke: 0
+        },
+        builtUnits: {
+            laser: 0,
+            tank: 0,
+            heli: 0
+        },
+        gear: [
+            { id: 'w_pistol', name: 'Taktik To‘pponcha', type: 'weapon', rarity: 'common', atk: 12, def: 0, hp: 0, owned: true, equipped: true },
+            { id: 'a_vest', name: 'Kevlar Nimcha', type: 'armor', rarity: 'common', atk: 0, def: 8, hp: 200, owned: true, equipped: true },
+            { id: 'w_rifle', name: 'Shturm Avtomati', type: 'weapon', rarity: 'rare', atk: 35, def: 0, hp: 0, owned: false, equipped: false },
+            { id: 'a_riot', name: 'Og‘ir Zirhli Kostyum', type: 'armor', rarity: 'rare', atk: 0, def: 22, hp: 500, owned: false, equipped: false },
+            { id: 'w_plasma', name: 'Plazma Miltig‘i', type: 'weapon', rarity: 'epic', atk: 90, def: 5, hp: 0, owned: false, equipped: false },
+            { id: 'a_exo', name: 'Ekzoskelet Titan', type: 'armor', rarity: 'legendary', atk: 20, def: 65, hp: 1500, owned: false, equipped: false },
+            { id: 'w_railgun', name: 'Relso-to‘p (Mifik)', type: 'weapon', rarity: 'mythic', atk: 260, def: 15, hp: 300, owned: false, equipped: false },
+            { id: 'a_aegis', name: 'Aegis Kvant Zirhi', type: 'armor', rarity: 'mythic', atk: 30, def: 140, hp: 3500, owned: false, equipped: false }
+        ]
+    };
+
+    // 10-Tier Supply Crates (Exact rarity scaling per user spec)
+    const CRATES = [
+        { id: 1, name: "1. Oddiy Yashik", goldCost: 100, starCost: 5, powerMult: 1, rates: { common: 75, rare: 24.899, epic: 0.1, legendary: 0.001, mythic: 0 } },
+        { id: 2, name: "2. Razvedka Qutisi", goldCost: 250, starCost: 10, powerMult: 1.3, rates: { common: 68, rare: 31.698, epic: 0.3, legendary: 0.002, mythic: 0 } },
+        { id: 3, name: "3. Askar Konteyneri", goldCost: 500, starCost: 18, powerMult: 1.6, rates: { common: 60, rare: 39.295, epic: 0.7, legendary: 0.005, mythic: 0 } },
+        { id: 4, name: "4. Harbiy Yuk", goldCost: 1100, starCost: 30, powerMult: 2.1, rates: { common: 48, rare: 49.98, epic: 2.0, legendary: 0.02, mythic: 0 } },
+        { id: 5, name: "5. Maxsus Zaxira", goldCost: 2200, starCost: 50, powerMult: 2.8, rates: { common: 38, rare: 57.95, epic: 4.0, legendary: 0.05, mythic: 0 } },
+        { id: 6, name: "6. Muhandis Sandig‘i", goldCost: 4500, starCost: 80, powerMult: 3.6, rates: { common: 28, rare: 64.88, epic: 7.0, legendary: 0.1, mythic: 0.02 } },
+        { id: 7, name: "7. Elita Ta’minoti", goldCost: 9000, starCost: 120, powerMult: 4.8, rates: { common: 18, rare: 71.7, epic: 10.0, legendary: 0.25, mythic: 0.05 } },
+        { id: 8, name: "8. General Seyfi", goldCost: 18000, starCost: 180, powerMult: 6.5, rates: { common: 10, rare: 76.35, epic: 12.8, legendary: 0.7, mythic: 0.15 } },
+        { id: 9, name: "9. Strategik Kapsula", goldCost: 35000, starCost: 260, powerMult: 9.0, rates: { common: 5, rare: 79.35, epic: 14.0, legendary: 1.35, mythic: 0.3 } },
+        { id: 10, name: "10. Yadroviy Arsenal", goldCost: 70000, starCost: 400, powerMult: 13.0, rates: { common: 0, rare: 82.5, epic: 15.0, legendary: 2.0, mythic: 0.5 } }
+    ];
+
+    const CRAFT_RECIPES = [
+        { id: 'laser', name: '⚡ Lazer Minorasi', bpReq: 2, goldReq: 400, mcoinReq: 1, max: 3, desc: 'Avtomatik lazer nuri bilan dushmanlarni kuydiradi (+45 ZARAR/sek).' },
+        { id: 'tank', name: '🚜 Og‘ir Tank', bpReq: 3, goldReq: 1200, mcoinReq: 3, max: 2, desc: 'Baza oldida turib snaryad otadi (+120 ZARAR, +400 HP).' },
+        { id: 'heli', name: '🚁 Jangovar Vertolyot', bpReq: 4, goldReq: 2500, mcoinReq: 5, max: 2, desc: 'Havodan raketa zarbalari beradi (+210 ZARAR).' },
+        { id: 'nuke', name: '☢️ Yadroviy Bomba', bpReq: 5, goldReq: 5000, mcoinReq: 10, max: 99, isConsumable: true, desc: 'Barcha maxluqlarni bir zumda yo‘q qiluvchi taktik zaryad.' }
+    ];
+
+    // ==================== STAT RECALCULATION ====================
+    function recalcStats() {
+        let hp = 1000 + (state.builtUnits.tank * 400);
+        let def = 10;
+        let atk = 20 + (state.npcs * 15) + (state.builtUnits.laser * 45) + (state.builtUnits.tank * 120) + (state.builtUnits.heli * 210);
+
+        state.gear.forEach(item => {
+            if (item.equipped) {
+                hp += item.hp;
+                def += item.def;
+                atk += item.atk;
+            }
+        });
+
+        const hpRatio = state.baseHp / state.baseMaxHp;
+        state.baseMaxHp = hp;
+        state.baseHp = Math.min(state.baseMaxHp, Math.max(1, Math.round(hp * hpRatio)));
+        state.baseDef = def;
+        state.baseAtk = atk;
+        updateHUD();
+    }
+
+    function updateHUD() {
+        document.getElementById('ui-gold').textContent = Math.floor(state.gold);
+        document.getElementById('ui-mcoin').textContent = state.mcoin;
+        document.getElementById('ui-food').textContent = state.food;
+        document.getElementById('ui-stars').textContent = state.stars;
+
+        document.getElementById('ui-hp').textContent = `${Math.ceil(state.baseHp)}/${state.baseMaxHp}`;
+        document.getElementById('ui-def').textContent = state.baseDef;
+        document.getElementById('ui-atk').textContent = state.baseAtk;
+        document.getElementById('ui-npc').textContent = state.npcs;
+
+        document.getElementById('ui-wave').textContent = state.wave;
+        document.getElementById('ui-enemy-lvl').textContent = state.wave;
+
+        document.getElementById('cnt-freeze').textContent = `x${state.tacticals.freeze}`;
+        document.getElementById('cnt-wall').textContent = `x${state.tacticals.wall}`;
+        document.getElementById('cnt-nuke').textContent = `x${state.tacticals.nuke}`;
+        document.getElementById('gear-npc-count').textContent = state.npcs;
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabName, el) {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+
+        document.querySelectorAll('.panel-view').forEach(p => {
+            p.classList.remove('active');
+            p.style.display = 'none';
+        });
+
+        const target = document.getElementById('tab-' + tabName);
+        target.classList.add('active');
+        target.style.display = tabName === 'arena' ? 'flex' : 'block';
+
+        if (tabName === 'crates') renderCrates();
+        if (tabName === 'craft') renderCraft();
+        if (tabName === 'gear') renderGear();
+        if (tabName === 'arena') resizeCanvas();
+    }
+
+    // ==================== SUPPLY DROPS LOGIC ====================
+    function renderCrates() {
+        const container = document.getElementById('crates-list');
+        container.innerHTML = '';
+        CRATES.forEach(c => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div>
+                    <h4>${c.name}</h4>
+                    <div class="prob-bar" style="margin-top:4px;">
+                        Epik: <b>${c.rates.epic}%</b> | Leg: <b style="color:var(--legendary)">${c.rates.legendary}%</b> | Mif: <b style="color:var(--mythic)">${c.rates.mythic}%</b>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn" onclick="openCrate(${c.id}, 'gold')" ${state.gold < c.goldCost ? 'disabled' : ''}>
+                        💰 ${c.goldCost.toLocaleString()}
+                    </button>
+                    <button class="btn btn-star" onclick="openCrate(${c.id}, 'star')" ${state.stars < c.starCost ? 'disabled' : ''}>
+                        ⭐ ${c.starCost} Stars
+                    </button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function rollRarity(rates) {
+        const r = Math.random() * 100;
+        let acc = 0;
+        if (r < (acc += rates.mythic)) return 'mythic';
+        if (r < (acc += rates.legendary)) return 'legendary';
+        if (r < (acc += rates.epic)) return 'epic';
+        if (r < (acc += rates.rare)) return 'rare';
+        return 'common';
+    }
+
+    function openCrate(crateId, currency) {
+        const crate = CRATES.find(c => c.id === crateId);
+        if (!crate) return;
+
+        if (currency === 'gold') {
+            if (state.gold < crate.goldCost) return;
+            state.gold -= crate.goldCost;
+        } else {
+            if (state.stars < crate.starCost) return;
+            state.stars -= crate.starCost;
+        }
+
+        const rarity = rollRarity(crate.rates);
+        const reward = generateLootByRarity(rarity, crate.powerMult);
+
+        updateHUD();
+        renderCrates();
+        showLootModal(crate.name, rarity, reward);
+    }
+
+    function generateLootByRarity(rarity, mult) {
+        const roll = Math.random();
+
+        if (rarity === 'common') {
+            if (roll < 0.5) {
+                const amt = Math.round(45 * mult);
+                state.food += amt;
+                return { title: `🍖 Oziq-ovqat Zahirasi (+${amt})`, desc: 'NPC larni boqish va bazani ta’mirlash uchun.' };
+            } else {
+                const amt = Math.round(80 * mult);
+                state.gold += amt;
+                return { title: `💰 Harbiy O‘lja (+${amt} Oltin)`, desc: 'Qutilar va kuchaytirishlar uchun valyuta.' };
+            }
+        }
+
+        if (rarity === 'rare') {
+            if (roll < 0.45) {
+                state.tacticals.wall += 1;
+                return { title: `🧱 Taktik Himoya Devori (+1)`, desc: 'Jangda dushmanlarni to‘xtatib turuvchi po‘lat to‘siq.' };
+            } else if (roll < 0.8) {
+                state.tacticals.freeze += 1;
+                return { title: `❄️ Muzlatish Zaryadi (+1)`, desc: 'Barcha maxluqlarni 5 soniyaga to‘xtatib qo‘yadi.' };
+            } else {
+                unlockGear('w_rifle');
+                return { title: `🔫 Shturm Avtomati (Qurol)`, desc: 'Qurol darajasi oshdi (+35 Zarar)!' };
+            }
+        }
+
+        if (rarity === 'epic') {
+            if (roll < 0.4) {
+                state.mcoin += 2;
+                return { title: `🪙 Sirli Koin (+2 Mystery Coin)`, desc: 'Og‘ir harbiy texnikalar yasash uchun noyob tanga.' };
+            } else if (roll < 0.75) {
+                state.blueprints.laser += 1;
+                return { title: `📐 Lazer Minorasi Chizmasi (+1)`, desc: 'Yasash bo‘limida Lazer Minorasi qurish uchun.' };
+            } else {
+                unlockGear('w_plasma');
+                return { title: `⚡ Plazma Miltig‘i (Epik Qurol)`, desc: 'Yuqori energiyali qurol (+90 Zarar)!' };
+            }
+        }
+
+        if (rarity === 'legendary') {
+            if (roll < 0.35) {
+                state.blueprints.tank += 1;
+                return { title: `📐 Og‘ir Tank Chizmasi (+1)`, desc: 'Baza mudofaasi uchun zirhli tank yasash chizmasi!' };
+            } else if (roll < 0.7) {
+                state.blueprints.heli += 1;
+                return { title: `📐 Jangovar Vertolyot Chizmasi (+1)`, desc: 'Havodan zarba beruvchi vertolyot chizmasi!' };
+            } else {
+                unlockGear('a_exo');
+                return { title: `🦾 Ekzoskelet Titan (Afsonaviy Zirh)`, desc: '+65 Himoya va +1500 Baza Joni!' };
+            }
+        }
+
+        // MYTHIC
+        if (roll < 0.5) {
+            state.blueprints.nuke += 2;
+            state.mcoin += 5;
+            return { title: `☢️ Yadroviy Bomba Chizmasi (+2) & 5 🪙`, desc: 'Eng dahshatli ommaviy qirg‘in quroli komponenti!' };
+        } else {
+            unlockGear('w_railgun');
+            unlockGear('a_aegis');
+            return { title: `👑 MIFIK TO‘PLAM: Relso-to‘p + Aegis Zirhi`, desc: 'Maksimal hujum (+260) va mutlaq himoya (+140)!' };
+        }
+    }
+
+    function unlockGear(gearId) {
+        const item = state.gear.find(g => g.id === gearId);
+        if (item) {
+            item.owned = true;
+            // Auto-equip if stronger
+            state.gear.forEach(g => {
+                if (g.type === item.type && g.id !== item.id) {
+                    if ((g.atk + g.def) < (item.atk + item.def)) g.equipped = false;
+                }
+            });
+            item.equipped = true;
+            recalcStats();
+        }
+    }
+
+    // ==================== CRAFTING & GEAR ====================
+    function renderCraft() {
+        const container = document.getElementById('craft-list');
+        container.innerHTML = '';
+        CRAFT_RECIPES.forEach(r => {
+            const bpHave = state.blueprints[r.id] || 0;
+            const built = r.isConsumable ? state.tacticals.nuke : (state.builtUnits[r.id] || 0);
+            const isMax = !r.isConsumable && built >= r.max;
+            const canCraft = !isMax && bpHave >= r.bpReq && state.gold >= r.goldReq && state.mcoin >= r.mcoinReq;
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div>
+                    <h4>${r.name} ${!r.isConsumable ? `(${built}/${r.max})` : `(Zaxira: ${built})`}</h4>
+                    <p style="margin-top:4px;">${r.desc}</p>
+                    <div class="prob-bar" style="margin-top:6px;">
+                        📐 Chizma: ${bpHave}/${r.bpReq} | 💰 ${r.goldReq} | 🪙 ${r.mcoinReq}
+                    </div>
+                </div>
+                <button class="btn btn-success" onclick="craftItem('${r.id}')" ${canCraft ? '' : 'disabled'}>
+                    ${isMax ? 'MAKSIMAL QURILGAN' : 'YASASH'}
+                </button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function craftItem(id) {
+        const r = CRAFT_RECIPES.find(x => x.id === id);
+        if (!r) return;
+        const bpHave = state.blueprints[r.id] || 0;
+        if (bpHave < r.bpReq || state.gold < r.goldReq || state.mcoin < r.mcoinReq) return;
+
+        state.blueprints[r.id] -= r.bpReq;
+        state.gold -= r.goldReq;
+        state.mcoin -= r.mcoinReq;
+
+        if (r.isConsumable) {
+            state.tacticals.nuke += 1;
+        } else {
+            state.builtUnits[r.id] += 1;
+        }
+
+        recalcStats();
+        renderCraft();
+    }
+
+    function renderGear() {
+        const container = document.getElementById('gear-list');
+        container.innerHTML = '';
+        state.gear.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div>
+                    <span class="tag r-${item.rarity}">${item.rarity}</span>
+                    <h4 style="margin-top:4px;">${item.name}</h4>
+                    <p>⚔️ +${item.atk} | 🛡️ +${item.def} | ❤️ +${item.hp}</p>
+                </div>
+                <button class="btn ${item.equipped ? 'btn-success' : ''}" onclick="toggleEquip('${item.id}')" ${!item.owned ? 'disabled' : ''}>
+                    ${!item.owned ? '🔒 Qutidan chiqadi' : (item.equipped ? '✅ Kiyilgan' : 'Kiyish')}
+                </button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function toggleEquip(id) {
+        const target = state.gear.find(g => g.id === id);
+        if (!target || !target.owned) return;
+        state.gear.forEach(g => {
+            if (g.type === target.type) g.equipped = false;
+        });
+        target.equipped = true;
+        recalcStats();
+        renderGear();
+    }
+
+    function hireNPC() {
+        if (state.npcs >= 6 || state.gold < 150 || state.food < 30) return;
+        state.gold -= 150;
+        state.food -= 30;
+        state.npcs += 1;
+        recalcStats();
+    }
+
+    // ==================== TACTICAL ABILITIES & STARS ====================
+    function useTactical(type) {
+        if (type === 'freeze' && state.tacticals.freeze > 0) {
+            state.tacticals.freeze--;
+            state.freezeTimer = 5.0; // 5 seconds freeze
+        } else if (type === 'wall' && state.tacticals.wall > 0) {
+            state.tacticals.wall--;
+            state.wallHp = state.wallMaxHp + (state.wave * 150);
+        } else if (type === 'nuke' && state.tacticals.nuke > 0) {
+            state.tacticals.nuke--;
+            enemies.forEach(e => {
+                spawnExplosion(e.x, e.y, '#f43f5e', 22);
+                state.gold += e.reward;
+                state.killsInWave++;
+            });
+            enemies = [];
+            checkWaveProgression();
+        }
+        updateHUD();
+    }
+
+    function healBaseWithFood() {
+        if (state.food < 25 || state.baseHp >= state.baseMaxHp) return;
+        state.food -= 25;
+        state.baseHp = Math.min(state.baseMaxHp, state.baseHp + Math.round(state.baseMaxHp * 0.35));
+        updateHUD();
+    }
+
+    function openStarShop() {
+        const modal = document.getElementById('modal');
+        const box = document.getElementById('modal-content');
+        box.innerHTML = `
+            <h3>⭐ Telegram Stars Do‘koni</h3>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Qiynalib qolsangiz yulduzlar orqali tezkor yordam oling</p>
+            <div class="loot-item">
+                <b>+100 Telegram Stars (Demo To‘ldirish)</b>
+                <button class="btn btn-star" onclick="addDemoStars(100)">⭐ +100 Stars Olish</button>
+            </div>
+            <div class="loot-item">
+                <b>15 ⭐ → +1,500 Oltin & +100 Oziq-ovqat</b>
+                <button class="btn" onclick="buyStarPack('res')" ${state.stars < 15 ? 'disabled' : ''}>Sotib olish (15 ⭐)</button>
+            </div>
+            <div class="loot-item">
+                <b>25 ⭐ → Taktik To‘plam (Devor + Muzlatish + Yadro)</b>
+                <button class="btn" onclick="buyStarPack('tac')" ${state.stars < 25 ? 'disabled' : ''}>Sotib olish (25 ⭐)</button>
+            </div>
+            <button class="btn" style="background:#334155; margin-top:8px;" onclick="closeModal()">Yopish</button>
+        `;
+        modal.classList.add('open');
+    }
+
+    function addDemoStars(amt) {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        state.stars += amt;
+        updateHUD();
+        openStarShop();
+    }
+
+    function buyStarPack(pack) {
+        if (pack === 'res' && state.stars >= 15) {
+            state.stars -= 15;
+            state.gold += 1500;
+            state.food += 100;
+        } else if (pack === 'tac' && state.stars >= 25) {
+            state.stars -= 25;
+            state.tacticals.wall += 1;
+            state.tacticals.freeze += 1;
+            state.tacticals.nuke += 1;
+        }
+        updateHUD();
+        closeModal();
+    }
+
+    function showLootModal(crateName, rarity, reward) {
+        const modal = document.getElementById('modal');
+        const box = document.getElementById('modal-content');
+        box.innerHTML = `
+            <span class="tag r-${rarity}">${rarity.toUpperCase()}</span>
+            <h3 style="margin-top:8px;">${crateName} Ochildi!</h3>
+            <div class="loot-item">
+                <h4 style="font-size:15px; margin-bottom:4px;">${reward.title}</h4>
+                <p style="font-size:12px; color:var(--muted);">${reward.desc}</p>
+            </div>
+            <button class="btn btn-success" onclick="closeModal()">Qabul qilish</button>
+        `;
+        modal.classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('modal').classList.remove('open');
+    }
+
+    // ==================== SURVIVAL CANVAS ENGINE ====================
+    const canvas = document.getElementById('survivalCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = 360, height = 450;
+
+    function resizeCanvas() {
+        const rect = document.getElementById('game-container').getBoundingClientRect();
+        width = rect.width || 360;
+        height = rect.height || 450;
+        canvas.width = width;
+        canvas.height = height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    let enemies = [];
+    let bullets = [];
+    let particles = [];
+    let spawnCooldown = 0;
+    let fireCooldown = 0;
+
+    // Enemy Visual Evolution based on Wave
+    function getEnemyTier(wave) {
+        if (wave <= 2) return { name: 'Mutant', color: '#22c55e', radius: 11, armor: false, glow: false };
+        if (wave <= 5) return { name: 'Zirhli Yirtqich', color: '#eab308', radius: 13, armor: true, glow: false };
+        if (wave <= 9) return { name: 'Kiber-Maxluq', color: '#a855f7', radius: 15, armor: true, glow: true };
+        return { name: 'Titan Boss', color: '#f43f5e', radius: 18, armor: true, glow: true };
+    }
+
+    function spawnEnemy() {
+        const tier = getEnemyTier(state.wave);
+        const hpScale = Math.round(45 * Math.pow(1.28, state.wave - 1));
+        const dmgScale = Math.round(8 * Math.pow(1.22, state.wave - 1));
+
+        enemies.push({
+            x: 30 + Math.random() * (width - 60),
+            y: -20,
+            hp: hpScale,
+            maxHp: hpScale,
+            dmg: dmgScale,
+            speed: 28 + Math.min(45, state.wave * 2.2),
+            reward: 15 + state.wave * 6,
+            tier: tier,
+            hitCooldown: 0
+        });
+    }
+
+    function spawnExplosion(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const spd = 30 + Math.random() * 80;
+            particles.push({
+                x, y,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd,
+                life: 0.4 + Math.random() * 0.3,
+                color
+            });
+        }
+    }
+
+    function checkWaveProgression() {
+        if (state.killsInWave >= state.killsNeeded) {
+            state.wave += 1;
+            state.killsInWave = 0;
+            state.killsNeeded = Math.round(8 + state.wave * 2.5);
+            state.food += 15;
+            if (state.wave % 3 === 0) state.mcoin += 1; // Bonus Mystery Coin every 3 waves
+            updateHUD();
+        }
+    }
+
+    // Manual Tap-to-Shoot Support on Canvas
+    canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const tx = e.clientX - rect.left;
+        const ty = e.clientY - rect.top;
+        fireBulletAt(width / 2, height - 95, tx, ty, state.baseAtk * 0.8, '#38bdf8');
+    });
+
+    function fireBulletAt(sx, sy, tx, ty, dmg, color) {
+        const dx = tx - sx;
+        const dy = ty - sy;
+        const dist = Math.hypot(dx, dy) || 1;
+        bullets.push({
+            x: sx,
+            y: sy,
+            vx: (dx / dist) * 380,
+            vy: (dy / dist) * 380,
+            dmg: dmg,
+            color: color
+        });
+    }
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateGame(dt);
+        drawGame();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function updateGame(dt) {
+        if (state.baseHp <= 0) return;
+
+        // Freeze timer
+        if (state.freezeTimer > 0) {
+            state.freezeTimer = Math.max(0, state.freezeTimer - dt);
+        }
+
+        // Spawn Enemies
+        spawnCooldown -= dt;
+        if (spawnCooldown <= 0 && enemies.length < 18) {
+            spawnEnemy();
+            spawnCooldown = Math.max(0.55, 2.0 - state.wave * 0.08);
+        }
+
+        // Auto Fire from Base + NPCs + Crafted Units
+        fireCooldown -= dt;
+        if (fireCooldown <= 0 && enemies.length > 0) {
+            // Find closest enemy to base
+            let target = enemies[0];
+            enemies.forEach(e => { if (e.y > target.y) target = e; });
+
+            fireBulletAt(width / 2, height - 95, target.x, target.y, state.baseAtk, '#fbbf24');
+
+            // Laser tower visual beam damage
+            if (state.builtUnits.laser > 0) {
+                target.hp -= state.builtUnits.laser * 25;
+            }
+            fireCooldown = Math.max(0.28, 0.75 - state.npcs * 0.06);
+        }
+
+        // Update Bullets
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            const b = bullets[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+
+            if (b.x < 0 || b.x > width || b.y < 0 || b.y > height) {
+                bullets.splice(i, 1);
+                continue;
+            }
+
+            for (let j = enemies.length - 1; j >= 0; j--) {
+                const e = enemies[j];
+                if (Math.hypot(b.x - e.x, b.y - e.y) < e.tier.radius + 5) {
+                    e.hp -= b.dmg;
+                    spawnExplosion(b.x, b.y, b.color, 4);
+                    bullets.splice(i, 1);
+                    if (e.hp <= 0) {
+                        spawnExplosion(e.x, e.y, e.tier.color, 10);
+                        state.gold += e.reward;
+                        state.killsInWave++;
+                        enemies.splice(j, 1);
+                        checkWaveProgression();
+                        updateHUD();
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Update Enemies
+        const wallY = height - 135;
+        const baseY = height - 95;
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            if (state.freezeTimer <= 0) {
+                const stopY = state.wallHp > 0 ? wallY : baseY;
+                if (e.y < stopY) {
+                    e.y += e.speed * dt;
+                } else {
+                    e.hitCooldown -= dt;
+                    if (e.hitCooldown <= 0) {
+                        e.hitCooldown = 1.0;
+                        if (state.wallHp > 0) {
+                            state.wallHp = Math.max(0, state.wallHp - e.dmg);
+                        } else {
+                            const mitigated = Math.max(1, e.dmg - Math.floor(state.baseDef * 0.4));
+                            state.baseHp = Math.max(0, state.baseHp - mitigated);
+                            updateHUD();
+                            if (state.baseHp <= 0) {
+                                triggerGameOver();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Update Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+    }
+
+    function drawGame() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Grid background
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < width; x += 36) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+        }
+        for (let y = 0; y < height; y += 36) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+        }
+
+        // Freeze tint
+        if (state.freezeTimer > 0) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        // Defense Wall if active
+        if (state.wallHp > 0) {
+            const wallY = height - 135;
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(16, wallY, width - 32, 8);
+            ctx.fillStyle = '#93c5fd';
+            ctx.font = '10px sans-serif';
+            ctx.fillText(`HIMOYA DEVORI: ${Math.ceil(state.wallHp)} HP`, 20, wallY - 4);
+        }
+
+        // Base Bunker
+        const bx = width / 2;
+        const by = height - 85;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx, by, 26, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        // Draw NPCs around Base
+        for (let i = 0; i < state.npcs; i++) {
+            const offset = (i - (state.npcs - 1) / 2) * 24;
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.arc(bx + offset, by - 8, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Draw Crafted Tanks & Helicopters
+        if (state.builtUnits.tank > 0) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(bx - 65, by - 14, 18, 12);
+        }
+        if (state.builtUnits.heli > 0) {
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath();
+            ctx.arc(bx + 58, by - 22, 8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Draw Enemies with Dynamic Visual Evolution
+        enemies.forEach(e => {
+            if (e.tier.glow) {
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = e.tier.color;
+            }
+            ctx.fillStyle = state.freezeTimer > 0 ? '#38bdf8' : e.tier.color;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.tier.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            if (e.tier.armor) {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Enemy HP bar
+            const bw = e.tier.radius * 2;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(e.x - bw / 2, e.y - e.tier.radius - 7, bw, 4);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(e.x - bw / 2, e.y - e.tier.radius - 7, bw * Math.max(0, e.hp / e.maxHp), 4);
+        });
+
+        // Draw Bullets
+        bullets.forEach(b => {
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Draw Particles
+        particles.forEach(p => {
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.life * 2);
+            ctx.fillRect(p.x, p.y, 3, 3);
+            ctx.globalAlpha = 1;
+        });
+    }
+
+    function triggerGameOver() {
+        const modal = document.getElementById('modal');
+        const box = document.getElementById('modal-content');
+        box.innerHTML = `
+            <h3 style="color:var(--danger);">💥 Baza Vayron Bo‘ldi!</h3>
+            <p style="font-size:13px; margin:8px 0;">Siz <b>${state.wave}-to‘lqingacha</b> omon qoldingiz.</p>
+            <button class="btn btn-star" onclick="reviveWithStars()" ${state.stars < 10 ? 'disabled' : ''}>
+                ⭐ 10 Stars bilan Tiklanish (100% HP)
+            </button>
+            <button class="btn" style="margin-top:8px;" onclick="restartWave()">
+                🔄 Qayta Boshlash (1-To‘lqin)
+            </button>
+        `;
+        modal.classList.add('open');
+    }
+
+    function reviveWithStars() {
+        if (state.stars < 10) return;
+        state.stars -= 10;
+        state.baseHp = state.baseMaxHp;
+        enemies = [];
+        updateHUD();
+        closeModal();
+    }
+
+    function restartWave() {
+        state.wave = 1;
+        state.killsInWave = 0;
+        state.killsNeeded = 8;
+        state.baseHp = state.baseMaxHp;
+        enemies = [];
+        updateHUD();
+        closeModal();
+    }
+
+    // Boot
+    resizeCanvas();
+    recalcStats();
+    requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
